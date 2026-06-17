@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Trainingsplan</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Training">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23111'/%3E%3Ctext x='50' y='62' font-size='50' text-anchor='middle' fill='%235B8DEF'%3E%E2%97%8F%3C/text%3E%3C/svg%3E">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  background: #111;
+  color: #e0e0e0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  font-size: 14px;
+  min-height: 100vh;
+}
+
+body {
+  padding: calc(20px + env(safe-area-inset-top)) 16px calc(60px + env(safe-area-inset-bottom));
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #2a2a2a;
+}
+
+.header-left .kw { font-size: 11px; color: #666; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 2px; }
+.header-left .title { font-size: 22px; font-weight: 700; }
+
+.prog-wrap { text-align: center; }
+.prog-circle {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  border: 3px solid #2a2a2a;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 600; color: #e0e0e0;
+  margin: 0 auto 4px;
+}
+.prog-label { font-size: 10px; color: #666; text-transform: uppercase; letter-spacing: 0.08em; }
+
+.days { display: flex; flex-direction: column; gap: 10px; }
+
+.card {
+  border-radius: 12px;
+  border: 1px solid #2a2a2a;
+  background: #1a1a1a;
+  overflow: hidden;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+}
+
+.dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+.card-meta { flex: 1; min-width: 0; }
+.card-day { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 2px; }
+.card-name { font-size: 15px; font-weight: 600; }
+
+.today-pill {
+  font-size: 9px; padding: 2px 6px; border-radius: 10px;
+  background: #ffffff15; color: #e0e0e0;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  margin-left: 6px; vertical-align: middle;
+}
+
+.badge {
+  font-size: 11px; padding: 3px 9px; border-radius: 20px;
+  border: 1px solid; font-weight: 500; flex-shrink: 0;
+}
+
+.chevron { color: #555; font-size: 18px; margin-left: 4px; transition: transform 0.2s; flex-shrink: 0; }
+.card.open .chevron { transform: rotate(180deg); }
+
+.card-body { display: none; padding: 0 16px 16px; }
+.card.open .card-body { display: block; }
+
+.sec-title {
+  font-size: 10px; color: #555; text-transform: uppercase;
+  letter-spacing: 0.1em; padding: 10px 0 6px;
+  border-bottom: 1px solid #222; margin-bottom: 2px;
+}
+
+.ex {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 0; border-bottom: 1px solid #1f1f1f;
+}
+.ex:last-child { border-bottom: none; }
+
+.check {
+  width: 22px; height: 22px; border-radius: 6px;
+  border: 1.5px solid #444; flex-shrink: 0; margin-top: 1px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; color: #fff; transition: all 0.15s; cursor: pointer;
+}
+.ex.done .check { border-color: transparent; }
+
+.ex-info { flex: 1; min-width: 0; }
+.ex-name { font-size: 14px; font-weight: 500; transition: color 0.15s; cursor: pointer; }
+.ex.done .ex-name { color: #444; text-decoration: line-through; }
+.ex-detail { font-size: 11px; color: #555; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.ex-note { font-size: 12px; color: #555; margin-top: 3px; font-style: italic; line-height: 1.4; }
+.ex.done .ex-detail, .ex.done .ex-note { color: #333; }
+
+.weight-row {
+  display: flex; align-items: center; gap: 8px; margin-top: 8px;
+}
+
+.weight-btn {
+  width: 28px; height: 28px; border-radius: 6px;
+  border: 1px solid #333; background: #222; color: #999;
+  font-size: 16px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0; user-select: none;
+}
+.weight-btn:active { background: #2c2c2c; }
+
+.weight-input {
+  width: 58px; text-align: center;
+  background: #0e0e0e; border: 1px solid #333; border-radius: 6px;
+  color: #e0e0e0; font-size: 14px; padding: 6px 2px;
+  font-family: inherit; font-variant-numeric: tabular-nums;
+}
+.weight-unit { font-size: 11px; color: #555; }
+
+.last-week {
+  font-size: 11px; color: #555; margin-left: 4px;
+  white-space: nowrap;
+}
+
+.finish-btn {
+  width: 100%; margin-top: 14px; padding: 12px;
+  border-radius: 8px; border: 1px solid #2a2a2a;
+  background: transparent; color: #666;
+  font-size: 13px; cursor: pointer; font-family: inherit;
+  transition: all 0.2s;
+}
+.finish-btn:active { background: #222; }
+.finish-btn.done { color: #333; cursor: default; }
+
+.history-section {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid #2a2a2a;
+}
+
+.history-title {
+  font-size: 11px; color: #555; text-transform: uppercase;
+  letter-spacing: 0.1em; margin-bottom: 10px;
+}
+
+.history-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 0; border-bottom: 1px solid #1f1f1f; font-size: 12px;
+}
+.history-row:last-child { border-bottom: none; }
+.history-week { color: #888; }
+.history-count { color: #555; font-variant-numeric: tabular-nums; }
+
+.footer-actions {
+  display: flex; gap: 8px; margin-top: 18px;
+}
+
+.small-btn {
+  flex: 1; padding: 9px; border-radius: 8px;
+  border: 1px solid #2a2a2a; background: transparent; color: #555;
+  font-size: 11px; cursor: pointer; font-family: inherit;
+}
+
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: #2a2a2a; color: #e0e0e0; padding: 10px 18px;
+  border-radius: 20px; font-size: 12px; opacity: 0; transition: opacity 0.3s;
+  pointer-events: none; z-index: 100;
+}
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="kw" id="kwLabel">KW —</div>
+    <div class="title">Trainingsplan</div>
+  </div>
+  <div class="prog-wrap">
+    <div class="prog-circle" id="progCircle">0/4</div>
+    <div class="prog-label">Woche</div>
+  </div>
+</header>
+
+<div id="days"></div>
+
+<div class="history-section">
+  <div class="history-title">Verlauf</div>
+  <div id="history"></div>
+</div>
+
+<div class="footer-actions">
+  <button class="small-btn" id="exportBtn">Daten exportieren</button>
+  <button class="small-btn" id="resetWeekBtn">Diese Woche zurücksetzen</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var plan = [
+  {
+    id: 'mon', day: 'Montag', name: 'Oberkörper & Haltung',
+    color: '#5B8DEF', weekday: 1,
+    sections: [
+      { title: 'Warm-up · 5 min', exs: [
+        { n: 'Schultermobilisation', d: '2 × 10 Wdh.', note: 'Arme kreisen, Brustkorbrotation', weight: false },
+        { n: 'Band Pull-Apart', d: '2 × 15 Wdh.', note: 'Aktivierung hintere Schulter & Lower Trap', weight: false }
+      ]},
+      { title: 'Hauptteil · 32 min', exs: [
+        { n: 'Cable Face Pull', d: '4 × 15 Wdh. · 60s', note: 'Ellenbogen hoch, Außenrotation betonen — UCS-Priorität', weight: true, start: 15 },
+        { n: 'Seated Cable Row (enger Griff)', d: '4 × 10 Wdh. · 75s', note: 'Schulterblätter zusammenziehen, keine Vorneigung', weight: true, start: 30 },
+        { n: 'Incline Dumbbell Press (30°)', d: '3 × 10 Wdh. · 60s', note: 'Flacher Winkel schont Schulter bei UCS', weight: true, start: 14 },
+        { n: 'Lat Pulldown (weiter Griff)', d: '3 × 10 Wdh. · 60s', note: 'Brust raus, Blick leicht nach oben', weight: true, start: 35 },
+        { n: 'Cable Bicep Curl', d: '3 × 12 Wdh. · 45s', note: '', weight: true, start: 12 },
+        { n: 'Hammer Curl', d: '3 × 10 Wdh. · 45s', note: 'Brachioradialis — kontrolliert, kein Schwung', weight: true, start: 10 }
+      ]},
+      { title: 'Cool-down · 8 min', exs: [
+        { n: 'Pec Minor Stretch (Türrahmen)', d: '3 × 30s', note: '', weight: false },
+        { n: 'Chin Tuck gegen Wand', d: '3 × 10 Wdh.', note: 'Gegenzug zu Forward Head Posture (6,6 cm Befund)', weight: false }
+      ]}
+    ]
+  },
+  {
+    id: 'wed', day: 'Mittwoch', name: 'Beine & Becken',
+    color: '#7EC8A4', weekday: 3,
+    sections: [
+      { title: 'Warm-up · 5 min', exs: [
+        { n: 'Hip Circle & Glute Bridge', d: '2 × 10 Wdh.', note: 'Beckenaufrichtung gegen Anterior Pelvic Shift', weight: false },
+        { n: 'Lateral Band Walk', d: '2 × 12 pro Seite', note: 'Gluteus medius aktivieren', weight: false }
+      ]},
+      { title: 'Hauptteil · 32 min', exs: [
+        { n: 'Goblet Squat', d: '4 × 10 Wdh. · 60s', note: 'Fersendruck, Kniehyperextension vermeiden', weight: true, start: 16 },
+        { n: 'Romanian Deadlift (KH)', d: '4 × 10 Wdh. · 75s', note: 'Hüfte nach hinten, neutrale Wirbelsäule', weight: true, start: 20 },
+        { n: 'Bulgarian Split Squat', d: '3 × 8 pro Seite · 60s', note: 'Gleicht Schulterasymmetrie links/rechts aus', weight: true, start: 10 },
+        { n: 'Leg Press (Füße hoch)', d: '3 × 12 Wdh. · 60s', note: 'Hohe Position entlastet Knie, betont Glutes', weight: true, start: 60 },
+        { n: 'Standing Calf Raise', d: '3 × 15 Wdh. · 45s', note: '', weight: true, start: 20 }
+      ]},
+      { title: 'Cool-down · 8 min', exs: [
+        { n: 'Hip Flexor Stretch (kniend)', d: '3 × 30s pro Seite', note: 'Wichtig gegen Anterior Pelvic Shift', weight: false },
+        { n: 'Hamstring Stretch liegend', d: '2 × 30s pro Seite', note: '', weight: false }
+      ]}
+    ]
+  },
+  {
+    id: 'fri', day: 'Freitag', name: 'Ganzkörper & Cardio',
+    color: '#E8855A', weekday: 5,
+    sections: [
+      { title: 'Warm-up · 5 min', exs: [
+        { n: 'Peloton Zone 2', d: '5 min leichtes Tempo', note: '60–70% HFmax — mitochondriale Aktivierung', weight: false }
+      ]},
+      { title: 'Hauptteil · 30 min', exs: [
+        { n: 'Kettlebell Swing', d: '4 × 15 Wdh. · 45s', note: 'Hinge-Muster, Glutes explodieren', weight: true, start: 16 },
+        { n: 'Push-Up (Hände erhöht)', d: '3 × 12 Wdh. · 45s', note: 'Erhöht = weniger Schulterbelastung bei UCS', weight: false },
+        { n: 'Cable Woodchop (tief → hoch)', d: '3 × 10 pro Seite · 45s', note: 'Rumpfrotationsstabilität', weight: true, start: 15 },
+        { n: 'Plank mit Schultertippen', d: '3 × 30s · 45s', note: 'Schulterblatt-Stabilität', weight: false },
+        { n: "Farmer's Walk (KH)", d: '3 × 20m · 45s', note: 'Rumpf + Griffkraft + Trägerkapazität', weight: true, start: 24 }
+      ]},
+      { title: 'Cardio · 10 min', exs: [
+        { n: 'Peloton Zone 2', d: '10 min steady state', note: '~130–140 bpm — Fettverbrennung, Muskelschonung', weight: false }
+      ]}
+    ]
+  },
+  {
+    id: 'sun', day: 'Sonntag', name: 'Mobilität & Regeneration',
+    color: '#B388FF', weekday: 7,
+    sections: [
+      { title: 'Mobilität · 20 min', exs: [
+        { n: 'Qigong Morning Flow', d: '10 min', note: 'Dein tägliches Ritual — heute mit mehr Zeit', weight: false },
+        { n: 'Thoraxrotation (90/90 liegend)', d: '3 × 8 pro Seite', note: 'BWS öffnen — Gegenzug zu Rundrücken', weight: false },
+        { n: "World's Greatest Stretch", d: '5 Wdh. pro Seite', note: 'Hüfte, Brustwirbel, Schulter in einer Übung', weight: false },
+        { n: 'Cat-Cow + Thread-the-Needle', d: '2 × 10 Wdh.', note: '', weight: false }
+      ]},
+      { title: 'Haltungskorrektur · 15 min', exs: [
+        { n: 'Dead Bug', d: '3 × 8 pro Seite', note: 'Anterior Pelvic Shift — LWS bleibt am Boden', weight: false },
+        { n: 'Wall Slide', d: '3 × 12 Wdh.', note: 'Schulterblatt-Aufwärtsrotation — direkter UCS-Angriff', weight: false },
+        { n: 'Chin Tuck + Neck Extension', d: '3 × 10 Wdh.', note: 'Forward Head Posture korrigieren', weight: false }
+      ]},
+      { title: 'Cool-down · 10 min', exs: [
+        { n: 'Yoga Savasana / Bodyscan', d: '5 min', note: 'Parasympathikus-Aktivierung', weight: false },
+        { n: 'Foam Rolling Oberschenkel & BWS', d: '5 min', note: '', weight: false }
+      ]}
+    ]
+  }
+];
+
+var STORAGE_PREFIX = 'tp_';
+
+function isoWeek(d) {
+  d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  var dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  var yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  var weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+  return d.getUTCFullYear() + '-W' + (weekNo < 10 ? '0' + weekNo : weekNo);
+}
+
+function prevWeekKey(key) {
+  var parts = key.split('-W');
+  var year = parseInt(parts[0]);
+  var wk = parseInt(parts[1]);
+  wk -= 1;
+  if (wk < 1) { year -= 1; wk = 52; }
+  return year + '-W' + (wk < 10 ? '0' + wk : wk);
+}
+
+var todayWeekday = new Date().getDay() === 0 ? 7 : new Date().getDay();
+var currentWeekKey = isoWeek(new Date());
+var currentWeekData = loadWeek(currentWeekKey) || emptyWeek();
+var prevWeekData = loadWeek(prevWeekKey(currentWeekKey));
+var openDay = (function() {
+  var todayPlanDay = plan.find(function(d) { return d.weekday === todayWeekday; });
+  return todayPlanDay ? todayPlanDay.id : 'mon';
+})();
+
+function emptyWeek() {
+  return { weights: {}, done: {}, dayDone: {} };
+}
+
+function loadWeek(key) {
+  try {
+    var raw = localStorage.getItem(STORAGE_PREFIX + key);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return null;
+}
+
+function saveCurrentWeek() {
+  try {
+    localStorage.setItem(STORAGE_PREFIX + currentWeekKey, JSON.stringify(currentWeekData));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function getLastWeight(exId) {
+  if (prevWeekData && prevWeekData.weights && prevWeekData.weights[exId] != null) {
+    return prevWeekData.weights[exId];
+  }
+  return null;
+}
+
+function listAllWeekKeys() {
+  var keys = [];
+  for (var i = 0; i < localStorage.length; i++) {
+    var k = localStorage.key(i);
+    if (k && k.indexOf(STORAGE_PREFIX) === 0) keys.push(k.substring(STORAGE_PREFIX.length));
+  }
+  keys.sort().reverse();
+  return keys;
+}
+
+function updateProgress() {
+  var count = 0;
+  for (var k in currentWeekData.dayDone) { if (currentWeekData.dayDone[k]) count++; }
+  var el = document.getElementById('progCircle');
+  el.textContent = count + '/4';
+  el.style.borderColor = count > 0 ? '#e0e0e0' : '#2a2a2a';
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, 1800);
+}
+
+function renderHistory() {
+  var keys = listAllWeekKeys();
+  var container = document.getElementById('history');
+  if (keys.length === 0) {
+    container.innerHTML = '<div style="color:#444;font-size:12px;">Noch keine vergangenen Wochen.</div>';
+    return;
+  }
+  var html = '';
+  keys.forEach(function(key) {
+    var wkData = loadWeek(key);
+    var doneCount = 0;
+    for (var k in wkData.dayDone) { if (wkData.dayDone[k]) doneCount++; }
+    var label = key === currentWeekKey ? key + ' (aktuell)' : key;
+    html += '<div class="history-row"><span class="history-week">' + label + '</span><span class="history-count">' + doneCount + '/4 Einheiten</span></div>';
+  });
+  container.innerHTML = html;
+}
+
+function render() {
+  document.getElementById('kwLabel').textContent = currentWeekKey.replace('-W', ' · KW ');
+
+  var container = document.getElementById('days');
+  container.innerHTML = '';
+
+  plan.forEach(function(day) {
+    var card = document.createElement('div');
+    card.className = 'card' + (openDay === day.id ? ' open' : '');
+
+    var isDayDone = !!currentWeekData.dayDone[day.id];
+    var isToday = day.weekday === todayWeekday;
+
+    var sectionsHtml = '';
+    day.sections.forEach(function(sec) {
+      var exsHtml = '';
+      sec.exs.forEach(function(ex, i) {
+        var exId = day.id + '__' + sec.title + '__' + i;
+        var isDone = !!currentWeekData.done[exId];
+        var currentWeight = currentWeekData.weights[exId] != null ? currentWeekData.weights[exId] : (ex.start != null ? ex.start : '');
+        var lastWeight = getLastWeight(exId);
+
+        var weightHtml = '';
+        if (ex.weight) {
+          weightHtml = '<div class="weight-row">' +
+            '<div class="weight-btn" data-action="dec" data-exid="' + exId + '">−</div>' +
+            '<input class="weight-input" type="number" inputmode="decimal" step="1" data-exid="' + exId + '" value="' + currentWeight + '">' +
+            '<span class="weight-unit">kg</span>' +
+            '<div class="weight-btn" data-action="inc" data-exid="' + exId + '">+</div>' +
+            (lastWeight != null ? '<span class="last-week">letzte Woche: ' + lastWeight + ' kg</span>' : '') +
+            '</div>';
+        }
+
+        exsHtml += '<div class="ex' + (isDone ? ' done' : '') + '">' +
+          '<div class="check" data-action="toggle" data-exid="' + exId + '" style="' + (isDone ? 'background:' + day.color + ';' : '') + '">' +
+          (isDone ? '✓' : '') + '</div>' +
+          '<div class="ex-info">' +
+          '<div class="ex-name" data-action="toggle" data-exid="' + exId + '">' + ex.n + '</div>' +
+          '<div class="ex-detail">' + ex.d + '</div>' +
+          (ex.note ? '<div class="ex-note">' + ex.note + '</div>' : '') +
+          weightHtml +
+          '</div></div>';
+      });
+      sectionsHtml += '<div class="sec-title">' + sec.title + '</div>' + exsHtml;
+    });
+
+    card.innerHTML =
+      '<div class="card-header" data-action="toggleDay" data-dayid="' + day.id + '">' +
+        '<div class="dot" style="background:' + day.color + '"></div>' +
+        '<div class="card-meta">' +
+          '<div class="card-day">' + day.day + (isToday ? '<span class="today-pill">Heute</span>' : '') + '</div>' +
+          '<div class="card-name">' + day.name + '</div>' +
+        '</div>' +
+        '<span class="badge" style="color:' + day.color + ';border-color:' + day.color + '44;">' +
+          (isDayDone ? '✓ Done' : '45 min') + '</span>' +
+        '<span class="chevron">⌄</span>' +
+      '</div>' +
+      '<div class="card-body">' +
+        sectionsHtml +
+        '<button class="finish-btn' + (isDayDone ? ' done' : '') + '" data-action="finishDay" data-dayid="' + day.id + '">' +
+          (isDayDone ? '✓ Einheit abgeschlossen' : 'Einheit als erledigt markieren') +
+        '</button>' +
+      '</div>';
+
+    container.appendChild(card);
+  });
+
+  updateProgress();
+  renderHistory();
+  attachEvents();
+}
+
+function attachEvents() {
+  document.querySelectorAll('[data-action="toggleDay"]').forEach(function(el) {
+    el.addEventListener('click', function() {
+      var id = this.getAttribute('data-dayid');
+      openDay = openDay === id ? null : id;
+      render();
+    });
+  });
+
+  document.querySelectorAll('[data-action="toggle"]').forEach(function(el) {
+    el.addEventListener('click', function(e) {
+      e.stopPropagation();
+      var id = this.getAttribute('data-exid');
+      currentWeekData.done[id] = !currentWeekData.done[id];
+      saveCurrentWeek();
+      render();
+    });
+  });
+
+  document.querySelectorAll('[data-action="finishDay"]').forEach(function(el) {
+    el.addEventListener('click', function(e) {
+      e.stopPropagation();
+      var id = this.getAttribute('data-dayid');
+      if (!currentWeekData.dayDone[id]) {
+        currentWeekData.dayDone[id] = true;
+        saveCurrentWeek();
+        render();
+      }
+    });
+  });
+
+  document.querySelectorAll('.weight-input').forEach(function(el) {
+    el.addEventListener('click', function(e) { e.stopPropagation(); });
+    el.addEventListener('change', function() {
+      var id = this.getAttribute('data-exid');
+      var val = parseFloat(this.value);
+      if (!isNaN(val)) {
+        currentWeekData.weights[id] = val;
+        saveCurrentWeek();
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-action="inc"], [data-action="dec"]').forEach(function(el) {
+    el.addEventListener('click', function(e) {
+      e.stopPropagation();
+      var id = this.getAttribute('data-exid');
+      var action = this.getAttribute('data-action');
+      var input = document.querySelector('.weight-input[data-exid="' + id + '"]');
+      var current = parseFloat(input.value) || 0;
+      var next = action === 'inc' ? current + 1.25 : current - 1.25;
+      if (next < 0) next = 0;
+      next = Math.round(next * 100) / 100;
+      input.value = next;
+      currentWeekData.weights[id] = next;
+      saveCurrentWeek();
+    });
+  });
+}
+
+document.getElementById('exportBtn').addEventListener('click', function() {
+  var allKeys = listAllWeekKeys();
+  var exportData = {};
+  allKeys.forEach(function(k) { exportData[k] = loadWeek(k); });
+  var text = JSON.stringify(exportData, null, 2);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function() {
+      showToast('In Zwischenablage kopiert');
+    }).catch(function() {
+      showToast('Kopieren fehlgeschlagen');
+    });
+  } else {
+    showToast('Export nicht verfügbar');
+  }
+});
+
+document.getElementById('resetWeekBtn').addEventListener('click', function() {
+  if (confirm('Diese Woche wirklich zurücksetzen?')) {
+    currentWeekData = emptyWeek();
+    saveCurrentWeek();
+    render();
+    showToast('Woche zurückgesetzt');
+  }
+});
+
+render();
+</script>
+</body>
+</html>
